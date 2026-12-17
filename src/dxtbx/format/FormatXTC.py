@@ -670,6 +670,7 @@ class FormatXTC(FormatMultiImage, FormatStill, Format):
             index = 0
         if self._beam_index != index:
             self._beam_index = index
+            self.gaussian_fit_params = None
             evt = self._get_event(index)
             if not evt:
                 self._beam_cache = None
@@ -732,6 +733,7 @@ class FormatXTC(FormatMultiImage, FormatStill, Format):
                             self.gaussian_offset, energies_, weights_, p0=p0, bounds=(b_low, b_high)
                         )
                       amplitude, center, sigma, offset = popt
+                      self.gaussian_fit_params = popt
                       wavelength = EV_CONV / center
                     except RuntimeError:  # Refinement failed
                       wavelength = wavelength_provisional
