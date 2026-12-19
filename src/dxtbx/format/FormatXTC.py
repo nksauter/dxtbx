@@ -89,7 +89,7 @@ locator_str = """
     .help = Address for incident beam spectrometer
   spectrum_address_hutch = epix100_0
     .type = str
-  spectrum_source = *fee hutch
+  spectrum_source = *fee hutch database
     .type = choice
     .help = Where the spectral data is being read from. Affects how the spectra \
             are calibrated.
@@ -682,6 +682,8 @@ class FormatXTC(FormatMultiImage, FormatStill, Format):
                         return None
                 if not self.params.spectrum_gaussian_fit:
                     wavelength = spectrum.get_weighted_wavelength()
+                elif self.params.spectrum_source == "database":
+                    wavelength = EV_CONV / self.gaussian_fit_params[1] # amplitude, center, sigma, offset
                 elif self.params.spectrum_gaussian_algorithm == "original":
                     e = spectrum.get_energies_eV().as_numpy_array()
                     w = spectrum.get_weights().as_numpy_array()
@@ -794,6 +796,14 @@ class FormatXTC(FormatMultiImage, FormatStill, Format):
                 if not test:
                     raise RuntimeError("No paired spectra in shot %d" % index)
             spectrum = self._spectrum_hutch(index)
+        elif self.params.spectrum_source == "database":
+            from r2a_spread.lcls.spectrum_processing import SpectraFormat
+            spec_for_instance = SpectraFormat(self)
+            results = spec_for_instance.epix_calib(index)
+            det = results[self.params.spectrum_address]
+            x, y = det["xenergy"], det["line_subtracted"]
+            spectrum = Spectrum(x, y)
+            self.gaussian_fit_params = det["gauss1_params"] # amplitude, center, sigma, offset
         else:
             spectrum = None
         if not spectrum and self.params.spectrum_required:
